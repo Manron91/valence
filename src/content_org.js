@@ -1,0 +1,203 @@
+// ---------- Organic chemistry ----------
+const ORG_UNITS = {
+  names:'Name reactions', predict:'Predict the product', pka:'Acidity and pKa', mech:'Mechanism order',
+  error:'Spot the error', reagents:'Reagents', phys:'Stereo and physical organic'
+};
+const WK = 'https://en.wikipedia.org/wiki/';
+// Name that reaction: [id, reactant SMILES, reagents, product SMILES, name, family, why, trap, wiki]
+const RXNS = [
+ ['wittig','O=C1CCCCC1','Ph₃P=CH₂','C=C1CCCCC1','Wittig olefination','olefin','The ylide adds to the ketone to form an oxaphosphetane, which collapses to the alkene and Ph₃P=O. The very strong P=O bond (about 575 kJ/mol) drives it.','Calling it Horner–Wadsworth–Emmons: HWE uses phosphonate carbanions and gives a water-soluble phosphate by-product.','Wittig_reaction'],
+ ['da','C=CC=C.O=C1OC(=O)C=C1','heat','O=C1OC(=O)C2CC=CCC12','Diels–Alder reaction','peri','A concerted, suprafacial [4+2] cycloaddition: the s-cis diene and the electron-poor dienophile combine through a six-membered transition state with cis stereochemistry retained.','Calling it an ene reaction: no allylic H is transferred, and two new σ bonds form.','Diels%E2%80%93Alder_reaction'],
+ ['bv','O=C1CCCCC1','mCPBA','O=C1CCCCCO1','Baeyer–Villiger oxidation','ox','The peracid adds to C=O (Criegee intermediate), then an alkyl group migrates to O with loss of carboxylate. Migratory aptitude: tertiary > secondary ≈ phenyl > primary > methyl.','Calling it epoxidation: mCPBA epoxidizes alkenes, but with a ketone it inserts O next to the carbonyl.','Baeyer%E2%80%93Villiger_oxidation'],
+ ['beck','ON=C1CCCCC1','H₂SO₄ (or PCl₅)','O=C1CCCCCN1','Beckmann rearrangement','rearr','The oxime OH is activated; the group anti to the leaving group migrates to N to form a nitrilium ion, which water traps. Tautomerization gives the amide; here caprolactam, the nylon-6 monomer.','Calling it the Schmidt reaction, which reaches the same lactam from the ketone with HN₃.','Beckmann_rearrangement'],
+ ['claisen','C=CCOC=C','heat','C=CCCC=O','Claisen rearrangement','peri','A [3,3]-sigmatropic shift of an allyl vinyl ether through a chair-like transition state gives a γ,δ-unsaturated carbonyl. The new C=O bond makes it irreversible.','Calling it the Claisen condensation, an ester enolate acylation with nothing in common but the name.','Claisen_rearrangement'],
+ ['cope','CC(C=C)CC=C','heat','CC=CCCC=C','Cope rearrangement','peri','A [3,3]-sigmatropic shift of a 1,5-diene through a chair transition state. Here the equilibrium favours the more substituted internal alkene.','Calling it an oxy-Cope: that variant needs a 3-hydroxy group and ends as a carbonyl.','Cope_rearrangement'],
+ ['swern','OCc1ccccc1','(COCl)₂, DMSO, −78 °C; Et₃N','O=Cc1ccccc1','Swern oxidation','ox','DMSO is activated by oxalyl chloride; the alcohol attacks S to form an alkoxysulfonium ion; Et₃N makes a sulfur ylide that removes the α-H intramolecularly, giving the aldehyde and Me₂S (the smell).','Calling it Dess–Martin: same result, but DMP is a hypervalent iodine reagent with no DMSO.','Swern_oxidation'],
+ ['mitsunobu','C[C@H](O)CCCC','PhCO₂H, PPh₃, DEAD','C[C@@H](OC(=O)c1ccccc1)CCCC','Mitsunobu reaction','subst','PPh₃ and DEAD turn the alcohol into an alkoxyphosphonium ion; the carboxylate displaces it by SN2 with clean inversion at the carbinol carbon.','Expecting retention as in Fischer esterification: the C–O bond of the alcohol is broken here, so the centre inverts.','Mitsunobu_reaction'],
+ ['cc','O=C1CCCCC1','Me₃S(O)⁺ I⁻, NaH','C1OC12CCCCC2','Corey–Chaykovsky epoxidation','olefin','The sulfur ylide adds to C=O; the alkoxide then displaces DMSO intramolecularly to close the epoxide. Unlike a phosphorus ylide, it gives no alkene because S–O bond formation is not favourable enough.','Calling it a Wittig: P-ylides make alkenes, S-ylides make epoxides.','Johnson%E2%80%93Corey%E2%80%93Chaykovsky_reaction'],
+ ['hwe','O=Cc1ccccc1','(EtO)₂P(O)CH₂CO₂Et, NaH','CCOC(=O)/C=C/c1ccccc1','Horner–Wadsworth–Emmons olefination','olefin','A stabilized phosphonate carbanion adds reversibly; equilibration favours the anti intermediate, which eliminates to the (E)-α,β-unsaturated ester. The phosphate by-product washes out with water.','Calling it a Wittig: the reagent is a phosphonate, and E-selectivity is the hallmark.','Horner%E2%80%93Wadsworth%E2%80%93Emmons_reaction'],
+ ['suzuki','Brc1ccccc1','4-MeC₆H₄B(OH)₂, Pd(PPh₃)₄, K₂CO₃','Cc1ccc(-c2ccccc2)cc1','Suzuki–Miyaura coupling','cc','Pd(0) oxidative addition into Ar–Br, transmetalation from the base-activated boronate, then reductive elimination forms the biaryl bond.','Calling it Stille, which uses organostannanes.','Suzuki_reaction'],
+ ['heck','Ic1ccccc1','methyl acrylate, Pd(OAc)₂, Et₃N','COC(=O)/C=C/c1ccccc1','Mizoroki–Heck reaction','cc','Oxidative addition, syn migratory insertion of the alkene, then syn β-hydride elimination gives the (E)-cinnamate; the base regenerates Pd(0).','Calling it Suzuki: no organometallic partner is needed, only the alkene.','Heck_reaction'],
+ ['sono','Ic1ccccc1','PhC≡CH, Pd(PPh₃)₂Cl₂, CuI, Et₂NH','c1ccc(C#Cc2ccccc2)cc1','Sonogashira coupling','cc','Cu forms a copper acetylide that transmetalates to the aryl-Pd(II) complex; reductive elimination gives the aryl alkyne.','Calling it Glaser coupling, which joins two alkynes to a diyne.','Sonogashira_coupling'],
+ ['bh','Brc1ccccc1','morpholine, Pd₂(dba)₃, BINAP, NaOtBu','c1ccc(N2CCOCC2)cc1','Buchwald–Hartwig amination','cc','Oxidative addition, amine binding and deprotonation, then C–N reductive elimination. Bulky, electron-rich ligands speed up that last step.','Calling it Ullmann coupling, the older copper-mediated version under harsh conditions.','Buchwald%E2%80%93Hartwig_amination'],
+ ['birch','COc1ccccc1','Na or Li, NH₃(l), EtOH','COC1=CCC=CC1','Birch reduction','red','Electron transfer gives a radical anion; protonation, a second electron and a second protonation give the 1,4-diene. With a donor (OMe) the substituent ends up on a remaining double bond.','Expecting full reduction to cyclohexane, as with H₂ and Rh.','Birch_reduction'],
+ ['wk','CC(=O)c1ccccc1','N₂H₄, KOH, heat','CCc1ccccc1','Wolff–Kishner reduction','red','The hydrazone forms; strong base and heat deprotonate it, move the proton to carbon and expel N₂, and the carbanion is protonated: C=O becomes CH₂.','Calling it Clemmensen, which does the same job with Zn(Hg) and HCl under acidic conditions.','Wolff%E2%80%93Kishner_reduction'],
+ ['rob','O=C1CCCCC1','methyl vinyl ketone, base','O=C1C=C2CCCCC2CC1','Robinson annulation','carbonyl','A Michael addition of the enolate to MVK, then intramolecular aldol condensation, builds a new cyclohexenone ring.','Calling it a Diels–Alder because a six-membered ring forms: it is an ionic two-step sequence.','Robinson_annulation'],
+ ['curt','O=C(N=[N+]=[N-])c1ccccc1','heat','O=C=Nc1ccccc1','Curtius rearrangement','rearr','Concerted loss of N₂ with migration of the R group from C to N (retention of configuration) gives the isocyanate. Add an alcohol and you get a carbamate (for example Boc or Cbz).','Calling it Hofmann: same isocyanate, but Hofmann starts from a primary amide with Br₂ and base.','Curtius_rearrangement'],
+ ['pin','CC(C)(O)C(C)(C)O','H₂SO₄','CC(=O)C(C)(C)C','Pinacol rearrangement','rearr','Acid ionizes one OH to a tertiary carbocation; a 1,2-methyl shift gives an oxocarbenium ion, which loses H⁺ to pinacolone.','Expecting dehydration to a diene: that is a side reaction, and the 1,2-shift dominates.','Pinacol_rearrangement'],
+ ['ozon','C1=CCCCC1','O₃, then Me₂S','O=CCCCCC=O','Ozonolysis','ox','A [3+2] cycloaddition gives the molozonide, which cleaves and recombines to the ozonide; a reductive work-up (Me₂S) gives the two carbonyls, here hexanedial.','Expecting the diacid: that needs an oxidative work-up (H₂O₂).','Ozonolysis'],
+ ['ss','C1=CCCCC1','CH₂I₂, Zn(Cu)','C1CCC2CC2C1','Simmons–Smith cyclopropanation','olefin','The zinc carbenoid ICH₂ZnI transfers CH₂ to the alkene stereospecifically (syn) through a butterfly transition state; nearby OH groups direct it.','Treating it as a free carbene: a carbenoid is selective and does not insert into C–H bonds.','Simmons%E2%80%93Smith_reaction'],
+ ['hof','NC(=O)c1ccccc1','Br₂, NaOH','Nc1ccccc1','Hofmann rearrangement','rearr','N-bromination and deprotonation trigger migration of the aryl group to N with loss of Br⁻, giving the isocyanate; hydrolysis and decarboxylation give the amine with one carbon fewer.','Calling it Hofmann elimination, which makes alkenes from quaternary ammonium hydroxides.','Hofmann_rearrangement'],
+ ['appel','OCCc1ccccc1','CBr₄, PPh₃','BrCCc1ccccc1','Appel reaction','subst','PPh₃ abstracts Br from CBr₄; the alcohol gives an alkoxyphosphonium ion, and bromide displaces Ph₃P=O by SN2 (inversion at secondary centres).','Calling it Mitsunobu: related phosphonium activation, but the nucleophile here is halide from CBr₄.','Appel_reaction'],
+ ['fisch','NNc1ccccc1.O=C1CCCCC1','H⁺, heat','c1ccc2c(c1)[nH]c1c2CCCC1','Fischer indole synthesis','hetero','The arylhydrazone tautomerizes to the ene-hydrazine; a [3,3]-sigmatropic shift breaks N–N, then cyclization and loss of NH₃ give the indole, here tetrahydrocarbazole.','Calling it Bischler: that indole synthesis starts from α-haloketones and anilines.','Fischer_indole_synthesis']
+];
+
+// Predict the product: options are SMILES; a = correct index
+const PREDICT = [
+ {id:'p-hof', q:'2-Bromo-2-methylbutane with KOtBu in tBuOH. Major product?', smi:'CCC(C)(C)Br',
+  o:['CC=C(C)C','C=C(C)CC','CCC(C)(C)OC(C)(C)C','CCC(C)(C)O'], a:1,
+  w:'The bulky tert-butoxide removes the most accessible primary H, giving the Hofmann (less substituted) alkene, 2-methylbut-1-ene. With ethoxide the Zaitsev product dominates.',
+  x:'Applying Zaitsev automatically. Base size changes the outcome.', r:['Wikipedia: Hofmann\'s rule', WK+'Hofmann%27s_rule']},
+ {id:'p-lda', q:'2-Methylcyclohexanone: LDA, THF, −78 °C, then MeI. Major product?', smi:'CC1CCCCC1=O',
+  o:['CC1CCCC(C)C1=O','CC1(C)CCCCC1=O','COC1=C(C)CCCC1','CC1CCCCC1(C)O'], a:0,
+  w:'LDA at −78 °C deprotonates irreversibly at the less hindered CH₂ (kinetic enolate), so methylation happens at C6, giving 2,6-dimethylcyclohexanone.',
+  x:'Choosing the thermodynamic (more substituted) enolate, which forms under equilibrating conditions (weaker base, higher temperature).', r:['Wikipedia: Enolate, kinetic vs thermodynamic', WK+'Enolate#Kinetic_vs._thermodynamic_enolates']},
+ {id:'p-hbr', q:'1-Methylcyclohexene with HBr and a peroxide (ROOR). Major product?', smi:'CC1=CCCCC1',
+  o:['CC1(Br)CCCCC1','CC1CCCCC1Br','BrCC1CCCCC1','CC1=CCCCC1Br'], a:1,
+  w:'Peroxides start a radical chain: Br• adds to the less substituted carbon to give the more stable tertiary radical, which takes H from HBr. Result: anti-Markovnikov bromide.',
+  x:'Writing the Markovnikov product, which forms without peroxides by the ionic pathway.', r:['Wikipedia: Anti-Markovnikov addition', WK+'Anti-Markovnikov_addition']},
+ {id:'p-hbo', q:'1-Methylcyclohexene: BH₃·THF, then H₂O₂, NaOH. Constitution of the product?', smi:'CC1=CCCCC1',
+  o:['CC1(O)CCCCC1','CC1CCCCC1O','OCC1CCCCC1','CC1CCCC(O)C1'], a:1,
+  w:'B adds to the less substituted carbon, H to the more substituted, in a syn fashion; oxidation replaces B by OH with retention. Result: trans-2-methylcyclohexanol (racemic).',
+  x:'Writing the Markovnikov alcohol, as from oxymercuration or acid hydration.', r:['Wikipedia: Hydroboration–oxidation', WK+'Hydroboration%E2%80%93oxidation_reaction']},
+ {id:'p-luche', q:'Cyclohex-2-en-1-one with NaBH₄ and CeCl₃·7H₂O in MeOH. Major product?', smi:'O=C1C=CCCC1',
+  o:['OC1C=CCCC1','O=C1CCCCC1','OC1CCCCC1','O=C1C=CCCC1O'], a:0,
+  w:'Luche conditions: Ce³⁺ activates the carbonyl and methoxyborohydrides are harder nucleophiles, so attack is 1,2 at C=O, giving the allylic alcohol.',
+  x:'Predicting 1,4-reduction, which plain NaBH₄ partly gives.', r:['Wikipedia: Luche reduction', WK+'Luche_reduction']},
+ {id:'p-cup', q:'Cyclohex-2-en-1-one with Me₂CuLi, then aqueous work-up. Major product?', smi:'O=C1C=CCCC1',
+  o:['CC1(O)C=CCCC1','CC1CCCC(=O)C1','CC1=CC(=O)CCC1','CC1C(=O)CCCC1'], a:1,
+  w:'Soft cuprates add 1,4 (conjugate addition) to give an enolate that is protonated on work-up: 3-methylcyclohexanone.',
+  x:'Treating the cuprate like MeLi or MeMgBr, which mostly add 1,2.', r:['Wikipedia: Gilman reagent', WK+'Gilman_reagent']},
+ {id:'p-ozox', q:'1-Methylcyclohexene: O₃, then H₂O₂. Product?', smi:'CC1=CCCCC1',
+  o:['CC(=O)CCCCC=O','CC(=O)CCCCC(=O)O','O=C1CCCCC1','CC(=O)O.O=CCCCC=O'], a:1,
+  w:'Oxidative work-up turns the aldehyde fragment into a carboxylic acid; the ketone end stays a ketone: 6-oxoheptanoic acid.',
+  x:'Stopping at the aldehyde: that is the reductive work-up (Me₂S, Zn/AcOH).', r:['Wikipedia: Ozonolysis', WK+'Ozonolysis']},
+ {id:'p-fc', q:'Anisole with acetyl chloride and AlCl₃. Major product?', smi:'COc1ccccc1',
+  o:['COc1cccc(C(C)=O)c1','COc1ccc(C(C)=O)cc1','CC(=O)Oc1ccccc1','COc1ccccc1C(C)=O'], a:1,
+  w:'OMe is a strong π-donor and ortho/para director. The bulky acylium (or its AlCl₃ complex) goes mainly para.',
+  x:'Choosing meta because of oxygen\'s electronegativity: resonance donation wins.', r:['Wikipedia: Friedel–Crafts acylation', WK+'Friedel%E2%80%93Crafts_reaction#Friedel%E2%80%93Crafts_acylation']},
+ {id:'p-snar', q:'1-Fluoro-2,4-dinitrobenzene with piperidine. Product?', smi:'O=[N+]([O-])c1ccc(F)c([N+](=O)[O-])c1',
+  o:['O=[N+]([O-])c1ccc(N2CCCCC2)c([N+](=O)[O-])c1','Fc1ccc(N2CCCCC2)cc1[N+](=O)[O-]','O=[N+]([O-])c1ccc(F)c(N2CCCCC2)c1','O=[N+]([O-])c1cc(N2CCCCC2)c(F)c([N+](=O)[O-])c1'], a:0,
+  w:'SNAr: addition at the C–F carbon gives a Meisenheimer complex stabilized by the ortho and para nitro groups, then F⁻ leaves. F is the best SNAr leaving group because it speeds up the rate-limiting addition. This is Sanger\'s reagent.',
+  x:'Expecting fluoride to be a poor leaving group, as in SN2. In SNAr the C–F bond breaks after the rate-determining step.', r:['Wikipedia: Nucleophilic aromatic substitution', WK+'Nucleophilic_aromatic_substitution']},
+ {id:'p-dibal', q:'Ethyl benzoate with DIBAL-H (1 equiv), −78 °C, then work-up. Product?', smi:'CCOC(=O)c1ccccc1',
+  o:['OCc1ccccc1','O=Cc1ccccc1','Cc1ccccc1','CCOCc1ccccc1'], a:1,
+  w:'At −78 °C the tetrahedral aluminium hemiacetal is stable and collapses only on work-up, after the excess hydride is gone, releasing the aldehyde.',
+  x:'Expecting over-reduction to the alcohol, which happens if it warms up or with LiAlH₄.', r:['Wikipedia: Diisobutylaluminium hydride', WK+'Diisobutylaluminium_hydride']},
+ {id:'p-nitro', q:'Nitrobenzene with HNO₃ and H₂SO₄, heat. Major product?', smi:'O=[N+]([O-])c1ccccc1',
+  o:['O=[N+]([O-])c1ccccc1[N+](=O)[O-]','O=[N+]([O-])c1cccc([N+](=O)[O-])c1','O=[N+]([O-])c1ccc([N+](=O)[O-])cc1','Oc1ccc([N+](=O)[O-])cc1'], a:1,
+  w:'NO₂ withdraws strongly and destabilizes the ortho and para σ-complexes, which would place positive charge next to it. Meta attack avoids that, giving m-dinitrobenzene (about 93%).',
+  x:'Treating every substituent as ortho/para directing.', r:['Wikipedia: Electrophilic aromatic directing groups', WK+'Electrophilic_aromatic_directing_groups']}
+];
+
+// pKa ranking sets (lowest to highest). Values: Bordwell (DMSO) unless noted.
+const PKA = [
+ {id:'k1', solv:'DMSO', items:[['Malononitrile','N#CCC#N',11.1],['Nitromethane','C[N+](=O)[O-]',17.2],['Acetophenone','CC(=O)c1ccccc1',24.7],['DMSO','CS(C)=O',35.1]],
+  w:'Two nitriles stabilize the carbanion by induction and delocalization (11.1); a nitro group is a superb acceptor (17.2); a single ketone gives 24.7; a sulfoxide much less (35.1).',
+  x:'Using water pKa values for nitromethane (10.2): solvent changes the scale a lot.'},
+ {id:'k2', solv:'DMSO', items:[['Thiophenol','Sc1ccccc1',10.3],['Phenol','Oc1ccccc1',18.0],['Fluorene','C1c2ccccc2-c2ccccc12',22.6],['Aniline','Nc1ccccc1',30.6]],
+  w:'Thiolates are large and polarizable, so they need little solvation; phenoxide is delocalized but small and poorly solvated in DMSO; the fluorenyl anion is aromatic (14 π); anilide is the least stabilized.',
+  x:'Assuming O–H is always more acidic than S–H because O is more electronegative: bond strength and size win.'},
+ {id:'k3', solv:'DMSO', items:[['Acetylacetone','CC(=O)CC(C)=O',13.3],['Cyclopentadiene','C1C=CC=C1',18.0],['Acetone','CC(C)=O',26.5],['Ethanol','CCO',29.8]],
+  w:'A doubly stabilized enolate (13.3); the aromatic cyclopentadienyl anion (18.0); a simple enolate (26.5); an alkoxide, which DMSO solvates poorly (29.8).',
+  x:'Putting ethanol below acetone. In water ethanol (about 16) is more acidic than acetone (about 19), but in DMSO the order flips.'},
+ {id:'k4', solv:'water', items:[['Acetic acid','CC(=O)O',4.76],['4-Nitrophenol','O=[N+]([O-])c1ccc(O)cc1',7.15],['Phenol','Oc1ccccc1',9.99],['Ethanol','CCO',15.9]],
+  w:'Carboxylate delocalizes the charge over two equivalent O atoms; p-NO₂ delocalizes phenoxide charge onto the nitro group (about 3 units); plain phenoxide is delocalized into the ring; ethoxide has no delocalization.',
+  x:'Underestimating the para-nitro effect: it is about 1000 times more acidic than phenol.'},
+ {id:'k5', solv:'water (conjugate acids, pKaH)', items:[['Pyrrole','c1cc[nH]c1',-3.8],['Aniline','Nc1ccccc1',4.6],['Morpholine','C1COCCN1',8.4],['Quinuclidine','C1CN2CCC1CC2',11.0]],
+  w:'Pyrrole\'s N lone pair is part of the aromatic sextet, so protonation (at C) costs aromaticity; aniline\'s lone pair is delocalized into the ring; morpholine\'s O withdraws inductively; quinuclidine is a rigid, unhindered trialkylamine.',
+  x:'Treating pyrrole as an amine. Its N lone pair is not available.'}
+];
+
+// Order the mechanism steps
+const MECHS = [
+ {id:'m-beck', name:'Beckmann rearrangement', items:['Protonation (activation) of the oxime OH','Migration of the anti group to N with loss of water','Nitrilium ion trapped by water','Tautomerization to the amide'],
+  w:'Activation makes OH a leaving group; the group anti-periplanar to it migrates as water leaves; water adds to the nitrilium carbon; the imidic acid tautomerizes to the amide.',
+  x:'Letting the syn group migrate: migration is stereospecific, anti to the leaving group.'},
+ {id:'m-aldol', name:'Base-catalysed aldol condensation', items:['Deprotonation at the α-carbon to form the enolate','Enolate adds to the carbonyl of a second molecule','Alkoxide is protonated to the β-hydroxy carbonyl','Second α-deprotonation','Hydroxide is expelled (E1cB) to give the enone'],
+  w:'Classic aldol addition, then E1cB dehydration through the enolate: hydroxide leaves only because the carbanion intermediate is stabilized.',
+  x:'Drawing the dehydration as E2: under basic conditions it goes through the enolate (E1cB).'},
+ {id:'m-acetal', name:'Acid-catalysed acetal formation', items:['Protonation of the carbonyl O','First alcohol adds; proton transfer gives the hemiacetal','OH is protonated and water leaves (oxocarbenium ion)','Second alcohol adds to the oxocarbenium ion','Deprotonation gives the acetal'],
+  w:'Every step is reversible; removing water (Dean–Stark or orthoester) pulls the equilibrium to the acetal. The oxocarbenium ion is the key intermediate.',
+  x:'Displacing water by SN2: it leaves first to form the oxocarbenium ion (SN1-like).'},
+ {id:'m-suzuki', name:'Suzuki coupling catalytic cycle', items:['Pd(0)L₂ is formed from the precatalyst','Oxidative addition of Ar–X','Transmetalation from the boronate ArʹB(OH)₃⁻','Reductive elimination releases Ar–Arʹ'],
+  w:'Pd(0) → Pd(II) by oxidative addition, the base activates boron for transmetalation, and cis reductive elimination forms the C–C bond and returns Pd(0).',
+  x:'Doing transmetalation before oxidative addition: Pd(0) has no X ligand to exchange.'},
+ {id:'m-rob', name:'Robinson annulation', items:['Ketone enolate forms','Michael addition to methyl vinyl ketone','Proton transfer gives a new enolate on the methyl ketone','Intramolecular aldol addition closes the six-membered ring','Dehydration gives the cyclohexenone'],
+  w:'Michael addition first builds the 1,5-diketone; the intramolecular aldol then forms the ring and dehydration gives the conjugated enone.',
+  x:'Doing the aldol first: the two carbonyls are not in the same molecule until the Michael step.'},
+ {id:'m-sn1', name:'SN1 solvolysis of tert-butyl bromide in water', items:['Slow ionization: C–Br heterolysis to the tert-butyl cation','Water adds to the carbocation','Deprotonation of the oxonium ion gives tert-butanol'],
+  w:'The rate-determining step is ionization (rate = k[tBuBr]). Water then captures the planar cation, and a proton is lost.',
+  x:'Drawing water attacking first: a tertiary centre is too hindered for SN2.'}
+];
+
+// Spot the error: one step is wrong (a = index)
+const ERRORS = [
+ {id:'e-sn1', title:'SN1 hydrolysis of (R)-2-bromo-2-phenylbutane', steps:['The C–Br bond ionizes in the rate-determining step','A planar, benzylic tertiary carbocation forms','Water attacks equally from both faces of the cation','The product is the (R)-alcohol with retention of configuration'], a:3,
+  w:'A free planar carbocation can be attacked from either face, so the product is largely racemic, often with slight excess inversion from ion-pair shielding.',
+  x:'Expecting stereochemical memory in SN1.'},
+ {id:'e-aldol', title:'Base-catalysed aldol condensation of acetaldehyde', steps:['Hydroxide removes an α-H to give the enolate','The enolate adds to a second aldehyde','The alkoxide is protonated by water','Dehydration is a concerted E2 in which hydroxide removes the α-H anti to the OH'], a:3,
+  w:'The dehydration goes by E1cB: the enolate forms first, then hydroxide is expelled. A concerted E2 with hydroxide as leaving group is unfavourable.',
+  x:'Drawing every base-mediated elimination as E2.'},
+ {id:'e-grig', title:'Ethyl benzoate with 2 equiv MeMgBr', steps:['MeMgBr adds to the ester C=O to give a tetrahedral alkoxide','The alkoxide collapses, expelling EtO⁻, to give acetophenone','Acetophenone is less reactive than the ester, so it can be isolated','A second MeMgBr adds; work-up gives 2-phenylpropan-2-ol'], a:2,
+  w:'The ketone is more electrophilic than the ester (no alkoxy donation), so it reacts at once with the second equivalent. That is why Weinreb amides are used to stop at the ketone.',
+  x:'Expecting to stop at the ketone with careful stoichiometry.'},
+ {id:'e-da', title:'Diels–Alder reaction of cyclopentadiene with maleic anhydride', steps:['The diene must adopt the s-trans conformation','The reaction is a concerted, suprafacial [4+2] cycloaddition','The endo adduct forms faster (secondary orbital interactions)','The cis relationship of the dienophile substituents is kept in the product'], a:0,
+  w:'The diene must be s-cis for its termini to reach the dienophile. Cyclopentadiene is locked s-cis, which is why it is so reactive.',
+  x:'Mixing up s-cis and s-trans.'},
+ {id:'e-wittig', title:'Wittig reaction of benzaldehyde with Ph₃P=CHCO₂Et', steps:['The ylide is stabilized by the ester (a stabilized ylide)','Ylide and aldehyde form an oxaphosphetane','The oxaphosphetane collapses to alkene and Ph₃P=O','Stabilized ylides give mainly the (Z)-alkene'], a:3,
+  w:'Stabilized ylides react reversibly or under thermodynamic control and give mainly (E)-alkenes. Non-stabilized ylides under salt-free conditions give (Z).',
+  x:'Swapping the selectivity of stabilized and non-stabilized ylides.'},
+ {id:'e-swern', title:'Swern oxidation of a primary alcohol', steps:['DMSO is activated with oxalyl chloride at −78 °C (CO and CO₂ evolve)','The alcohol is added and forms an alkoxysulfonium ion','The mixture is warmed to room temperature before adding Et₃N, to speed up the reaction','Et₃N gives the sulfur ylide, which breaks down to the aldehyde and Me₂S'], a:2,
+  w:'The activated species and alkoxysulfonium salt are unstable above about −60 °C (Pummerer side reactions giving MTM ethers). Et₃N is added cold; only then is the mixture warmed.',
+  x:'Treating −78 °C as optional.'},
+ {id:'e-hofel', title:'Hofmann elimination of 2-butyltrimethylammonium hydroxide', steps:['Exhaustive methylation turns the amine into a quaternary ammonium salt','Ag₂O exchanges the counter-ion for hydroxide','Heating causes an E2 elimination with NMe₃ leaving','The major product is the more substituted alkene, but-2-ene'], a:3,
+  w:'Hofmann elimination gives mainly the less substituted alkene, but-1-ene. The bulky, poor leaving group and an E1cB-like transition state favour removal of the most acidic, least hindered H.',
+  x:'Applying Zaitsev to an ammonium leaving group.'},
+ {id:'e-esterif', title:'Fischer esterification of acetic acid with ethanol', steps:['The carbonyl O is protonated','Ethanol attacks the carbonyl carbon','Water is displaced from the ethanol oxygen by SN2 attack of acetate','The tetrahedral intermediate loses water and a proton to give ethyl acetate'], a:2,
+  w:'¹⁸O labelling shows that the ester O comes from the alcohol and the water O from the acid. Ethanol\'s C–O bond is never broken: it is addition–elimination at the acyl carbon.',
+  x:'Picturing the alcohol as the electrophile.'}
+];
+
+// Reagent match sets
+const REAGENTS = [
+ {id:'rg-ox', q:'Match each reagent to what it does.', pairs:[['PCC','1° alcohol → aldehyde'],['Jones (CrO₃, H₂SO₄)','1° alcohol → carboxylic acid'],['OsO₄, NMO','Alkene → syn-diol'],['mCPBA','Alkene → epoxide']],
+  w:'PCC is anhydrous, so the aldehyde cannot form a hydrate and be oxidized further; Jones is aqueous and goes on to the acid. OsO₄ adds by a concerted [3+2] (syn), and NMO reoxidizes Os. mCPBA epoxidizes through the butterfly transition state.',
+  x:'Expecting PCC and Jones to stop at the same place: water makes the difference.'},
+ {id:'rg-red', q:'Match each reducing agent to its typical use.', pairs:[['NaBH₄','Ketone → alcohol, esters untouched'],['LiAlH₄','Ester → primary alcohol'],['DIBAL-H, −78 °C','Ester → aldehyde'],['H₂, Lindlar catalyst','Alkyne → (Z)-alkene']],
+  w:'NaBH₄ is mild; LiAlH₄ reduces esters, acids and amides; DIBAL-H stops at the aldehyde through a stable tetrahedral intermediate at low temperature; Lindlar (Pd/CaCO₃, Pb, quinoline) is poisoned to stop at the cis alkene.',
+  x:'Using NaBH₄ for esters: it reacts only slowly with them.'},
+ {id:'rg-pg', q:'Match each protecting group to its standard removal.', pairs:[['TBS ether','TBAF'],['Boc carbamate','TFA'],['Cbz carbamate','H₂, Pd/C'],['Fmoc carbamate','Piperidine']],
+  w:'Si–F (about 580 kJ/mol) drives TBAF; Boc fragments to the tert-butyl cation in acid; Cbz cleaves by benzylic hydrogenolysis; Fmoc goes by E1cB after the acidic fluorenyl C–H is removed by base. These orthogonal sets are the basis of peptide synthesis.',
+  x:'Using acid for Fmoc: it is stable to acid and removed by base.'},
+ {id:'rg-int', q:'Match each named reaction to its key intermediate.', pairs:[['Wolff rearrangement','Ketene'],['Curtius rearrangement','Isocyanate'],['Wittig reaction','Oxaphosphetane'],['Baeyer–Villiger oxidation','Criegee intermediate']],
+  w:'Wolff: α-diazoketone → carbene/concerted → ketene. Curtius: acyl azide → isocyanate. Wittig: [2+2] to oxaphosphetane. Baeyer–Villiger: peracid adduct (Criegee) before migration.',
+  x:'Assigning the isocyanate to Wolff: Wolff makes ketenes (C=C=O), Curtius makes isocyanates (N=C=O).'},
+ {id:'rg-alk', q:'Match each reagent to the alkene product from an alkyne.', pairs:[['H₂, Lindlar','(Z)-alkene'],['Na, NH₃(l)','(E)-alkene'],['H₂, Pd/C (excess)','Alkane'],['HgSO₄, H₂SO₄, H₂O','Methyl ketone (from terminal alkyne)']],
+  w:'Lindlar gives syn delivery of H₂; dissolving-metal reduction goes through a trans vinyl radical and anion; Pd/C reduces all the way; Hg²⁺-catalysed hydration gives the enol, which tautomerizes to the Markovnikov ketone.',
+  x:'Mixing up the stereochemistry of Lindlar and Birch-type reductions.'}
+];
+
+// Stereo and physical organic MC
+const ORG_MC = [
+ {id:'o-tart', q:'How many stereoisomers does tartaric acid have?', o:['2','3','4','6'], a:1, u:'phys',
+  w:'Two stereocentres would allow 2² = 4, but the (R,S) form has a mirror plane and is meso. So: (R,R), (S,S) and meso, three in total.',
+  x:'Using 2ⁿ without checking for meso compounds.', r:['Wikipedia: Tartaric acid', WK+'Tartaric_acid#Stereochemistry']},
+ {id:'o-baldwin', q:'Which ring closure is disfavoured by Baldwin\'s rules?', o:['5-exo-trig','6-endo-trig','5-endo-trig','3-exo-trig'], a:2,
+  w:'For trigonal centres all exo modes (3 to 7) and 6- to 7-endo are favoured; 3- to 5-endo-trig are disfavoured because the nucleophile cannot reach the Bürgi–Dunitz angle (about 107°).',
+  x:'Thinking 3-membered rings are always disfavoured: 3-exo-trig is allowed.', r:['Wikipedia: Baldwin\'s rules', WK+'Baldwin%27s_rules']},
+ {id:'o-kie', q:'A primary kH/kD of about 7 at 25 °C suggests:', o:['No C–H bond change','C–H bond breaking in the rate-determining step','A pre-equilibrium protonation','Tunnelling only'], a:1,
+  w:'Loss of zero-point energy difference in the transition state gives up to about 7 at 25 °C for a symmetrical, linear H transfer. Secondary KIEs are only about 0.7–1.4.',
+  x:'Reading a large KIE as tunnelling: values well above about 10 point to tunnelling.', r:['Wikipedia: Kinetic isotope effect', WK+'Kinetic_isotope_effect']},
+ {id:'o-ham', q:'A Hammett plot gives ρ = +2.5. What happens to charge in the rate-determining step?', o:['Positive charge builds up near the ring','Negative charge builds up (EWGs accelerate)','No charge change','A radical forms'], a:1,
+  w:'ρ > 0 means electron-withdrawing substituents (σ > 0) speed it up, so negative charge develops or positive charge is lost. Ester saponification has ρ ≈ +2.5.',
+  x:'Flipping the sign convention.', r:['Wikipedia: Hammett equation', WK+'Hammett_equation']},
+ {id:'o-ch', q:'Under Curtin–Hammett conditions the product ratio depends on:', o:['Ground-state conformer populations','The free-energy difference between the two transition states','The rate of conformer interconversion','The product stabilities'], a:1,
+  w:'When conformers interconvert much faster than they react, the ratio is exp(−ΔΔG‡/RT), where ΔΔG‡ is the difference between the two transition states, whatever the conformer populations.',
+  x:'Assuming the major conformer gives the major product.', r:['Wikipedia: Curtin–Hammett principle', WK+'Curtin%E2%80%93Hammett_principle']},
+ {id:'o-wh4', q:'Thermal electrocyclic ring closure of a hexatriene (6π) is:', o:['Conrotatory','Disrotatory','Antarafacial','Forbidden'], a:1,
+  w:'4n + 2 electrons thermally → disrotatory (the HOMO of the triene has like-phase termini). 4n thermally → conrotatory. Light swaps both.',
+  x:'Swapping the 4π and 6π rules.', r:['Wikipedia: Electrocyclic reaction', WK+'Electrocyclic_reaction']},
+ {id:'o-menth', q:'Menthyl chloride (all substituents equatorial) with NaOEt gives:', o:['Only 2-menthene (less substituted)','Mainly 3-menthene (Zaitsev)','A 1:1 mixture','No alkene'], a:0,
+  w:'E2 needs anti-periplanar H and Cl, so Cl must be axial. In that ring-flipped conformer only C2 has an axial H anti to Cl, so 2-menthene forms exclusively. Neomenthyl chloride (Cl already axial) gives mostly 3-menthene.',
+  x:'Applying Zaitsev without checking stereoelectronics.', r:['Wikipedia: E2 elimination', WK+'Elimination_reaction#E2_mechanism']},
+ {id:'o-cyc', q:'cis-1-tert-Butyl-4-methylcyclohexane: which chair dominates?', o:['tBu axial, Me equatorial','tBu equatorial, Me axial','Both equatorial','A twist-boat'], a:1,
+  w:'In the cis isomer one group must be axial. tBu has an A-value of about 4.9 kcal/mol, Me about 1.7, so tBu stays equatorial and Me goes axial.',
+  x:'Trying to put both equatorial: that is only possible for the trans isomer.', r:['Wikipedia: A value', WK+'A_value']},
+ {id:'o-ngp', q:'Mustard gas, S(CH₂CH₂Cl)₂, alkylates DNA very fast because:', o:['Cl⁻ is a great leaving group','Sulfur gives anchimeric assistance, forming an episulfonium ion','It is a radical','It hydrolyses to HCl'], a:1,
+  w:'The sulfur lone pair displaces chloride intramolecularly to form a strained, very electrophilic three-membered episulfonium ion, which N7 of guanine opens. This is neighbouring-group participation.',
+  x:'Treating it as a simple primary alkyl chloride SN2.', r:['Wikipedia: Neighbouring group participation', WK+'Neighbouring_group_participation']},
+ {id:'o-sn2', q:'In DMSO, which halide is the best nucleophile toward MeI?', o:['F⁻','Cl⁻','Br⁻','I⁻'], a:0,
+  w:'In polar aprotic solvents anions are barely solvated, so nucleophilicity follows basicity: F⁻ > Cl⁻ > Br⁻ > I⁻. In protic solvents H-bonding to small anions reverses the order.',
+  x:'Carrying over the protic-solvent order (I⁻ best).', r:['Wikipedia: Nucleophile, solvent effects', WK+'Nucleophile#Nucleophilicity']}
+];
